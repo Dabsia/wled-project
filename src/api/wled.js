@@ -48,3 +48,7 @@ export const setColor = async (ip, r, g, b) => {
 export const setEffect = async (ip, fx) => {
   return updateState(ip, { seg: [{ fx }] });
 };
+
+export const setText = async (ip, tx) => {
+  return updateState(ip, { seg: [{ tx }] });
+};

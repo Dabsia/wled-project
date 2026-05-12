@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { HexColorPicker } from "react-colorful";
-import { Power, Sun, Palette, Wand2, ChevronLeft } from 'lucide-react';
-import { togglePower, setBrightness, setColor, setEffect } from '../api/wled';
+import { Power, Sun, Palette, Wand2, ChevronLeft, Type } from 'lucide-react';
+import { togglePower, setBrightness, setColor, setEffect, setText } from '../api/wled';
 
 const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
   const [color, setHexColor] = useState("#ffffff");
   const [localBri, setLocalBri] = useState(state.bri || 0);
+  const [localFx, setLocalFx] = useState(state.seg?.[0]?.fx || 0);
+  const [localText, setLocalText] = useState(state.seg?.[0]?.tx || "");
 
   useEffect(() => {
     // Convert current RGB to hex for picker
@@ -14,9 +16,15 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
       const hex = "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
       setHexColor(hex);
     }
-    // Sync local brightness with state when state updates from outside
+    // Sync local states with incoming state
     if (state.bri !== undefined) {
       setLocalBri(state.bri);
+    }
+    if (state.seg?.[0]?.fx !== undefined) {
+      setLocalFx(state.seg[0].fx);
+    }
+    if (state.seg?.[0]?.tx !== undefined) {
+      setLocalText(state.seg[0].tx);
     }
   }, [state]);
 
@@ -53,8 +61,19 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
 
   const handleEffectChange = async (e) => {
     const fx = parseInt(e.target.value);
+    setLocalFx(fx); // Immediate UI update
     try {
       const newState = await setEffect(ip, fx);
+      if (newState) onUpdate(newState);
+    } catch (err) {
+      // Revert if failed
+      setLocalFx(state.seg?.[0]?.fx || 0);
+    }
+  };
+
+  const handleTextCommit = async () => {
+    try {
+      const newState = await setText(ip, localText);
       if (newState) onUpdate(newState);
     } catch (err) {}
   };
@@ -114,7 +133,7 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
             <Wand2 size={20} color="#8b5cf6" />
             <span style={{ fontWeight: 500 }}>Effect</span>
           </div>
-          <select className="effect-select" value={state.seg?.[0]?.fx || 0} onChange={handleEffectChange}>
+          <select className="effect-select" value={localFx} onChange={handleEffectChange}>
             <optgroup label="Basic">
               <option value="0">Solid</option>
               <option value="1">Blink</option>
@@ -164,9 +183,35 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
               <option value="33">Aurora</option>
               <option value="34">Colored Bursts</option>
               <option value="35">Oscillate</option>
+              <option value="122">Scrolling Text</option>
             </optgroup>
           </select>
         </div>
+
+        {localFx === 122 && (
+          <div className="control-item full-width">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
+              <Type size={20} color="#3b82f6" />
+              <span style={{ fontWeight: 500 }}>Custom Text</span>
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <input 
+                type="text" 
+                value={localText} 
+                onChange={(e) => setLocalText(e.target.value)}
+                placeholder="Enter text..."
+                style={{ flex: 1 }}
+              />
+              <button 
+                className="btn btn-primary" 
+                style={{ width: 'auto', padding: '0.5rem 1rem' }}
+                onClick={handleTextCommit}
+              >
+                Set
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
