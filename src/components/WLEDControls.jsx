@@ -8,6 +8,8 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
   const [localBri, setLocalBri] = useState(state.bri || 0);
   const [localFx, setLocalFx] = useState(state.seg?.[0]?.fx || 0);
   const [localText, setLocalText] = useState(state.seg?.[0]?.tx || "");
+  const [localSx, setLocalSx] = useState(state.seg?.[0]?.sx || 128);
+  const [isPowering, setIsPowering] = useState(false);
 
   useEffect(() => {
     // Convert current RGB to hex for picker
@@ -26,13 +28,22 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
     if (state.seg?.[0]?.tx !== undefined) {
       setLocalText(state.seg[0].tx);
     }
+    if (state.seg?.[0]?.sx !== undefined) {
+      setLocalSx(state.seg[0].sx);
+    }
   }, [state]);
 
   const handlePower = async () => {
+    if (isPowering) return;
+    setIsPowering(true);
     try {
-      const newState = await togglePower(ip, state.on);
+      const newState = await updateState(ip, { on: !state.on });
       if (newState) onUpdate(newState);
-    } catch (err) {}
+    } catch (err) {
+      console.error("Power toggle failed", err);
+    } finally {
+      setIsPowering(false);
+    }
   };
 
   const handleBrightnessChange = (e) => {
@@ -78,6 +89,18 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
     } catch (err) {}
   };
 
+  const handleSpeedChange = (e) => {
+    setLocalSx(parseInt(e.target.value));
+  };
+
+  const handleSpeedCommit = async (e) => {
+    const sx = parseInt(e.target.value);
+    try {
+      const newState = await updateState(ip, { seg: [{ id: 0, sx }] });
+      if (newState) onUpdate(newState);
+    } catch (err) {}
+  };
+
   return (
     <div className="glass-card" style={{ maxWidth: '400px' }}>
       <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1.5rem' }}>
@@ -95,10 +118,17 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
           </div>
           <button 
             className={`btn ${state.on ? 'btn-primary' : ''}`} 
-            style={{ width: 'auto', padding: '0.5rem 1.5rem', background: state.on ? '#10b981' : 'rgba(255,255,255,0.1)' }}
+            style={{ 
+              width: 'auto', 
+              padding: '0.5rem 1.5rem', 
+              background: state.on ? '#10b981' : 'rgba(255,255,255,0.1)',
+              opacity: isPowering ? 0.7 : 1,
+              cursor: isPowering ? 'not-allowed' : 'pointer'
+            }}
             onClick={handlePower}
+            disabled={isPowering}
           >
-            {state.on ? 'ON' : 'OFF'}
+            {isPowering ? '...' : (state.on ? 'ON' : 'OFF')}
           </button>
         </div>
 
@@ -194,7 +224,7 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
               <Type size={20} color="#3b82f6" />
               <span style={{ fontWeight: 500 }}>Custom Text</span>
             </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
               <input 
                 type="text" 
                 value={localText} 
@@ -210,6 +240,19 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
                 Set
               </button>
             </div>
+            
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
+              <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Scroll Speed ({localSx})</span>
+            </div>
+            <input 
+              type="range" 
+              min="0" 
+              max="255" 
+              value={localSx} 
+              onChange={handleSpeedChange}
+              onMouseUp={handleSpeedCommit}
+              onTouchEnd={handleSpeedCommit}
+            />
           </div>
         )}
       </div>

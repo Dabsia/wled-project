@@ -11,7 +11,7 @@ export const fetchState = async (ip) => {
   const url = getBaseUrl(ip);
   if (!url) return null;
   try {
-    const response = await axios.get(url, { timeout: 3000 });
+    const response = await axios.get(url, { timeout: 5000 });
     return response.data;
   } catch (error) {
     console.error('Error fetching WLED state:', error);
@@ -23,7 +23,7 @@ export const updateState = async (ip, state) => {
   const url = getBaseUrl(ip);
   if (!url) return null;
   try {
-    const response = await axios.post(url, state, { timeout: 3000 });
+    const response = await axios.post(url, state, { timeout: 5000 });
     // WLED returns the full JSON object including 'state' if posted to /json
     // We return the state object specifically to keep App state consistent
     return response.data.state || response.data;
@@ -50,5 +50,15 @@ export const setEffect = async (ip, fx) => {
 };
 
 export const setText = async (ip, tx) => {
-  return updateState(ip, { seg: [{ tx }] });
+  // We send id: 0, sx: 128 (speed), and ix: 0 (intensity) 
+  // ix: 0 ensures that the Scrolling Text effect (122) shows the custom 'tx' field
+  // rather than defaulting to the internal clock/date.
+  return updateState(ip, { 
+    seg: [{ 
+      id: 0, 
+      tx: tx,
+      sx: 128, 
+      ix: 0 
+    }] 
+  });
 };
