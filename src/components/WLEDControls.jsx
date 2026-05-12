@@ -9,6 +9,7 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
   const [localFx, setLocalFx] = useState(state.seg?.[0]?.fx || 0);
   const [localText, setLocalText] = useState(state.seg?.[0]?.tx || "");
   const [localSx, setLocalSx] = useState(state.seg?.[0]?.sx || 128);
+  const [localIx, setLocalIx] = useState(state.seg?.[0]?.ix || 128);
   const [isPowering, setIsPowering] = useState(false);
 
   useEffect(() => {
@@ -30,6 +31,9 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
     }
     if (state.seg?.[0]?.sx !== undefined) {
       setLocalSx(state.seg[0].sx);
+    }
+    if (state.seg?.[0]?.ix !== undefined) {
+      setLocalIx(state.seg[0].ix);
     }
   }, [state]);
 
@@ -97,6 +101,18 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
     const sx = parseInt(e.target.value);
     try {
       const newState = await updateState(ip, { seg: [{ id: 0, sx }] });
+      if (newState) onUpdate(newState);
+    } catch (err) {}
+  };
+
+  const handleIntensityChange = (e) => {
+    setLocalIx(parseInt(e.target.value));
+  };
+
+  const handleIntensityCommit = async (e) => {
+    const ix = parseInt(e.target.value);
+    try {
+      const newState = await updateState(ip, { seg: [{ id: 0, ix }] });
       if (newState) onUpdate(newState);
     } catch (err) {}
   };
@@ -252,6 +268,20 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
               onChange={handleSpeedChange}
               onMouseUp={handleSpeedCommit}
               onTouchEnd={handleSpeedCommit}
+              style={{ marginBottom: '1.5rem' }}
+            />
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
+              <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Vertical Position ({localIx})</span>
+            </div>
+            <input 
+              type="range" 
+              min="0" 
+              max="255" 
+              value={localIx} 
+              onChange={handleIntensityChange}
+              onMouseUp={handleIntensityCommit}
+              onTouchEnd={handleIntensityCommit}
             />
           </div>
         )}

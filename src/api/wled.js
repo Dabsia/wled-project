@@ -50,15 +50,14 @@ export const setEffect = async (ip, fx) => {
 };
 
 export const setText = async (ip, tx) => {
-  // We send id: 0, sx: 128 (speed), and ix: 0 (intensity) 
-  // ix: 0 ensures that the Scrolling Text effect (122) shows the custom 'tx' field
-  // rather than defaulting to the internal clock/date.
+  // We send id: 0, sx: 128 (speed), and ix: 128 (intensity/position)
+  // ix: 128 is a neutral starting point for vertical centering on many matrices.
   return updateState(ip, { 
     seg: [{ 
       id: 0, 
       tx: tx,
       sx: 128, 
-      ix: 0 
+      ix: 128 
     }] 
   });
 };
