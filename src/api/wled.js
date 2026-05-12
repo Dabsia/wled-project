@@ -24,7 +24,9 @@ export const updateState = async (ip, state) => {
   if (!url) return null;
   try {
     const response = await axios.post(url, state, { timeout: 3000 });
-    return response.data;
+    // WLED returns the full JSON object including 'state' if posted to /json
+    // We return the state object specifically to keep App state consistent
+    return response.data.state || response.data;
   } catch (error) {
     console.error('Error updating WLED state:', error);
     throw error;

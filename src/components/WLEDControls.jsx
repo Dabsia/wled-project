@@ -15,12 +15,16 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
       setHexColor(hex);
     }
     // Sync local brightness with state when state updates from outside
-    setLocalBri(state.bri || 0);
+    if (state.bri !== undefined) {
+      setLocalBri(state.bri);
+    }
   }, [state]);
 
   const handlePower = async () => {
-    const newState = await togglePower(ip, state.on);
-    onUpdate(newState.state);
+    try {
+      const newState = await togglePower(ip, state.on);
+      if (newState) onUpdate(newState);
+    } catch (err) {}
   };
 
   const handleBrightnessChange = (e) => {
@@ -29,8 +33,10 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
 
   const handleBrightnessCommit = async (e) => {
     const bri = parseInt(e.target.value);
-    const response = await setBrightness(ip, bri);
-    onUpdate(response.state);
+    try {
+      const newState = await setBrightness(ip, bri);
+      if (newState) onUpdate(newState);
+    } catch (err) {}
   };
 
   const handleColorChange = async (newHex) => {
@@ -39,14 +45,18 @@ const WLEDControls = ({ ip, state, onUpdate, onBack }) => {
     const r = parseInt(newHex.slice(1, 3), 16);
     const g = parseInt(newHex.slice(3, 5), 16);
     const b = parseInt(newHex.slice(5, 7), 16);
-    const response = await setColor(ip, r, g, b);
-    onUpdate(response.state);
+    try {
+      const newState = await setColor(ip, r, g, b);
+      if (newState) onUpdate(newState);
+    } catch (err) {}
   };
 
   const handleEffectChange = async (e) => {
     const fx = parseInt(e.target.value);
-    const response = await setEffect(ip, fx);
-    onUpdate(response.state);
+    try {
+      const newState = await setEffect(ip, fx);
+      if (newState) onUpdate(newState);
+    } catch (err) {}
   };
 
   return (
